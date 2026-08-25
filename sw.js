@@ -4,7 +4,7 @@
    Deliberately does NOT cache books/, audiobooks/, the PDF.js CDN
    script, or the dictionary API — those are fetched fresh over the
    network as normal; only the app's own HTML/CSS/JS is cached here. */
-const CACHE_NAME='olr-shell-v1';
+const CACHE_NAME='olr-shell-v4';
 const APP_SHELL=[
   '/',
   '/index.html',
@@ -18,6 +18,8 @@ const APP_SHELL=[
   '/css/05-bilingual-view.css',
   '/css/06-panels-and-desktop.css',
   '/css/07-overlay-and-themes.css',
+  '/css/08-reading-position.css',
+  '/css/09-bookmarks.css',
   '/js/01-core-setup.js',
   '/js/02-file-open-and-pages.js',
   '/js/03-zoom-and-touch.js',
@@ -31,7 +33,9 @@ const APP_SHELL=[
   '/js/11-layout-and-view-modes.js',
   '/js/12-sidebar-and-chrome.js',
   '/js/13-page-overlay-translation.js',
-  '/js/14-images-and-compare-view.js'
+  '/js/14-images-and-compare-view.js',
+  '/js/15-reading-position.js',
+  '/js/16-bookmarks.js'
 ];
 
 self.addEventListener('install',event=>{

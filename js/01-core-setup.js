@@ -32,6 +32,7 @@ const audioPanel=$('#audioPanel'), audioScrim=$('#audioScrim'),
       audioTitleEl=$('#audioTitle'), audioEl=$('#audioEl');
 
 let pdfDoc=null, pageBoxes=[], numPages=0, currentPage=1;
+let bookId=null;             // identity of the open book, so its reading position can be found again — see js/15-reading-position.js
 let settings={ pageCount:false, knob:true, tapHud:true, skipRunning:true, chapters:true, trueImages:true };
 let selectMode=false;
 let layoutSettling=false;   // true while a rotation/resize relayout is between starting and restoring scroll — see the resize handler and updateProgressFromScroll's scroll listener

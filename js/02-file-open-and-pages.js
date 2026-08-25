@@ -17,7 +17,8 @@ dz.addEventListener('drop',e=>{
   if(f && f.type==='application/pdf') loadFile(f);
 });
 
-async function loadFile(file){
+async function loadFile(file,libPath){
+  beginReadingPosition(file,libPath);
   const buf=await file.arrayBuffer();
   pdfDoc=await pdfjsLib.getDocument({data:buf}).promise;
   numPages=pdfDoc.numPages;
@@ -63,6 +64,7 @@ async function loadFile(file){
         b.addEventListener('click',()=>openLibraryBook(String(it.file),title));
         list.appendChild(b);
         renderBookCover(String(it.file), b.querySelector('.bookCover'));
+        paintShelfProgress(String(it.file), b);
       });
       if(list.children.length) shelf.style.display='flex';
     })
@@ -91,7 +93,7 @@ async function renderBookCover(path, coverEl){
     const c=document.createElement('canvas');
     c.width=Math.round(svp.width); c.height=Math.round(svp.height);
     await page.render({canvasContext:c.getContext('2d'),viewport:svp}).promise;
-    coverEl.innerHTML='';
+    coverEl.querySelectorAll('svg,canvas').forEach(el=>el.remove());   /* not innerHTML='' — the progress bar lives in this box too */
     coverEl.appendChild(c);
   }catch(e){
     /* leave the placeholder document icon showing — a missing or corrupt
@@ -107,7 +109,7 @@ async function openLibraryBook(path,title){
     if(!res.ok) throw new Error('missing');
     const blob=await res.blob();
     const name=/\.pdf$/i.test(title)?title:title+'.pdf';
-    loadFile(new File([blob],name,{type:'application/pdf'}));
+    loadFile(new File([blob],name,{type:'application/pdf'}),path);
   }catch(e){
     alert('Couldn\u2019t open "'+title+'" \u2014 check it\u2019s still in the books folder.');
   }
@@ -199,6 +201,8 @@ async function buildPages(){
 
   renderPage(1);
   updateProgressFromScroll();
+  restoreReadingPosition();
+  refreshBookmarks();
 }
 
 function applyZoomWidths(){
