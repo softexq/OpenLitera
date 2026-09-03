@@ -224,21 +224,38 @@ function applyTranslationLayout(){
    CSS-stretched from their old canvas until something else happened to
    trigger a fresh render.
 
+   What it restores is a page PLUS how far down that page the top line of
+   text was, not a page number. Restoring a bare page number is a snap by
+   construction: wherever the reader was standing in the page, they come
+   back to its top edge. It reads as a shove down the book rather than a
+   shove up, because the page number it was restoring came from
+   currentPage, which is the page under the middle of the screen — read
+   the bottom of page 4 and the middle is already in page 5, so the
+   rotation "restored" you to the top of the next page. capturePosition()
+   in js/15-reading-position.js measures against the top reading line
+   instead, and pairs the page with a fraction, so the same line of text
+   is under your eyes before and after.
+
    Rotating back and forth needs one more thing: rotationAnchor is
    captured once, on the FIRST resize of a burst, and left alone for
-   every resize after that until the burst settles — not re-read from
-   currentPage each time. currentPage can go transiently wrong mid-burst
-   (a shrinking page during the relayout can clamp scrollTop toward 0,
-   which fires a real scroll event that recomputes currentPage as 1
-   before the restore below ever runs) and capturing fresh each time was
-   letting a second rotation pick up that corrupted value instead of
-   where you actually were. resizeToken exists for the same reason at the
-   other end: if two restorations somehow still end up in flight, only
-   the newest one is allowed to actually move the scroll position. */
-let resizeTimer=null, resizeToken=0, rotationAnchor=null, settlingSafety=null;
+   every resize after that until the burst settles. Even that first
+   reading is too late to measure fresh — by then the viewport has
+   already changed shape and the browser has clamped scrollTop against
+   the new height — so it prefers lastPos, the last position taken while
+   the viewport was holding still. resizeToken exists for the same reason
+   at the other end: if two restorations somehow still end up in flight,
+   only the newest one is allowed to actually move the scroll position. */
+let resizeTimer=null, resizeToken=0, rotationAnchor=null, settlingSafety=null,
+    settleTop=-1;
+
+function restoreAnchor(a){
+  scrollToPosition(a);
+  settleTop=viewer.scrollTop;   // what the next pass checks against to tell "still where we put it" from "the reader has moved on"
+}
+
 window.addEventListener('resize',()=>{
   if(!pdfDoc) return;
-  if(rotationAnchor===null) rotationAnchor=currentPage;
+  if(rotationAnchor===null) rotationAnchor=lastPos||capturePosition()||{p:currentPage,o:0};
   layoutSettling=true;
   clearTimeout(settlingSafety);
   settlingSafety=setTimeout(()=>{ layoutSettling=false; },2000);   // worst-case release, in case anything below throws
@@ -247,14 +264,50 @@ window.addEventListener('resize',()=>{
     const token=++resizeToken;
     const keep=rotationAnchor;
     rotationAnchor=null;
+
+    /* Only the width reaches computeBase(), so a resize that leaves the
+       width alone cannot have changed a single page's size — a phone's
+       address bar sliding away as you scroll, the on-screen keyboard, a
+       desktop window dragged taller. Those fire resize just as loudly as a
+       rotation does, and tearing every page down and rebuilding the scroll
+       position for them was throwing the reader's place away to arrive at
+       the layout it already had. The cheapest way not to lose the place is
+       not to move anything. */
+    if(viewer.clientWidth===layoutWidth){
+      layoutSettling=false;
+      updateProgressFromScroll();
+      return;
+    }
+
     rendered.clear();
     computeBase();
     applyZoomWidths();
     requestAnimationFrame(()=>{
       if(token!==resizeToken) return;   // a newer rotation landed first — let it win
-      goToPage(keep); renderVisibleNow(); scheduleRerender();
+      restoreAnchor(keep);
+      /* started before renderVisibleNow(), which would otherwise be the one
+         to kick this page off — renderPage() no-ops while a page is already
+         rendering, so asking second returns a promise that resolves
+         immediately and the correction below would fire too early */
+      const anchored=renderPage(keep.p);
+      renderVisibleNow(); scheduleRerender();
       layoutSettling=false;
       updateProgressFromScroll();
+
+      /* Second pass. The scroll above aims at the anchor page's box while
+         that box is still standing at the estimated height applyZoomWidths()
+         gave it, so it lands close but not on the line; once the page has
+         actually re-rendered at its new width the box is real and the same
+         sum is exact. Skipped if the reader has scrolled in the meantime —
+         from that point they, not the rotation, decide where the page sits. */
+      anchored.catch(()=>{}).then(()=>{
+        if(token!==resizeToken) return;
+        requestAnimationFrame(()=>{
+          if(token!==resizeToken||Math.abs(viewer.scrollTop-settleTop)>2) return;
+          restoreAnchor(keep);
+          updateProgressFromScroll();
+        });
+      });
     });
   },220);
 });

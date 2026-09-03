@@ -10,6 +10,7 @@
 function computeBase(){
   const avail=Math.max(200,viewer.clientWidth-20);
   baseWidth = (spread||isCompare()) ? Math.min((avail-14)/2,780) : Math.min(avail,900);
+  layoutWidth=viewer.clientWidth;   /* recorded here rather than at any call site, so it cannot drift from the width the pages were actually sized against */
 }
 function layoutPages(){
   while(pagesWrap.firstChild) pagesWrap.removeChild(pagesWrap.firstChild);

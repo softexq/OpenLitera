@@ -69,14 +69,52 @@ function beginReadingPosition(file,libPath){
    sideways, one-page vs two-page view — whereas "page 137, a third of the
    way down" survives all of them, because it is re-measured against
    whatever that page's box happens to be this time. */
+/* Which page the reader is actually in is found by walking the boxes for the
+   one the top reading line falls inside, not by asking currentPage.
+   currentPage is deliberately the page under the MIDDLE of the screen, which
+   is the right answer for the page badge and the wrong one for "where am I
+   reading": with the last third of page 4 on screen the middle already sits
+   in page 5, so currentPage says 5, the fraction below comes out negative
+   and clamps to 0, and the position gets recorded as "top of page 5" — a
+   whole page ahead of the line being read. Restoring that is the jump
+   forward you see after turning the phone. */
+function capturePosition(){
+  if(!pdfDoc||!numPages||!pageBoxes.length) return null;
+  const line=viewer.scrollTop+chromeH();
+  let i=0;
+  for(let k=0;k<pageBoxes.length;k++){
+    if(pageBoxes[k].offsetTop<=line) i=k; else break;
+  }
+  const box=pageBoxes[i];
+  if(!box||!box.offsetHeight) return null;
+  let o=(line-box.offsetTop)/box.offsetHeight;
+  o=o<0?0:o>1?1:o;
+  return {p:i+1,o:o};
+}
+
+/* The last position measured while the viewport was holding still, kept in
+   memory so a rotation has something trustworthy to aim at. Anything
+   measured after the screen has already changed shape is suspect: the
+   browser clamps scrollTop against the new height and fires a real scroll
+   event for it, so by the time the resize handler in
+   js/14-images-and-compare-view.js looks, "where you were" can already have
+   been overwritten by the rotation itself. Comparing the viewer's size
+   against the size the last reading was taken at is what tells the two
+   kinds of scroll apart. */
+let lastPos=null, lastVW=0, lastVH=0;
+function trackPosition(){
+  const w=viewer.clientWidth, h=viewer.clientHeight;
+  if(w!==lastVW||h!==lastVH){ lastVW=w; lastVH=h; return; }   /* this scroll came from the viewport changing, not from the reader */
+  const p=capturePosition();
+  if(p) lastPos=p;
+}
+
 function saveReadingPosition(){
   if(!posReady||!bookId||!pdfDoc||!numPages) return;
-  const box=pageBoxes[currentPage-1];
-  if(!box||!box.offsetHeight) return;
-  let o=(viewer.scrollTop+chromeH()-box.offsetTop)/box.offsetHeight;
-  o=o<0?0:o>1?1:o;
+  const pos=capturePosition();
+  if(!pos) return;
   const all=readPositions();
-  all[bookId]={p:currentPage,o:+o.toFixed(4),n:numPages,t:Date.now()};
+  all[bookId]={p:pos.p,o:+pos.o.toFixed(4),n:numPages,t:Date.now()};
   writePositions(all);
 }
 
@@ -123,7 +161,9 @@ function queueSavePosition(){
   },1000);
 }
 viewer.addEventListener('scroll',()=>{
-  if(!pinching&&!layoutSettling) queueSavePosition();
+  if(pinching||layoutSettling) return;
+  trackPosition();
+  queueSavePosition();
 },{passive:true});
 
 /* visibilitychange is the one that actually fires on a phone. Switching apps,

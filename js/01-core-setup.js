@@ -36,6 +36,7 @@ let bookId=null;             // identity of the open book, so its reading positi
 let settings={ pageCount:false, knob:true, tapHud:true, skipRunning:true, chapters:true, trueImages:true };
 let selectMode=false;
 let layoutSettling=false;   // true while a rotation/resize relayout is between starting and restoring scroll — see the resize handler and updateProgressFromScroll's scroll listener
+let layoutWidth=0;          // the viewer width the current page widths were derived from, recorded by computeBase() — the resize handler compares against it to tell a rotation from a resize that changed nothing it cares about
 
 /* ===== zoom state ===== */
 let zoom=1;                 // committed layout scale
