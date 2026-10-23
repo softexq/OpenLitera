@@ -22,33 +22,32 @@ single-file version did. Any of these work:
 
 ## Looking for something specific?
 
-| Want to change...                                          | Look in |
+Opening a book takes you straight into the reader: the PDF's text in one
+big, dark, phone-sized column, a chapter at a time. Pages with no text
+(covers, photos, scans) show up in the column as pictures of the page.
+The back arrow — or the phone's own back button — returns to the start
+screen with your books.
+
+| Want to change...                                                        | Look in |
 |---|---|
-| Colours, spacing, the splash/landing screen                 | `css/01-variables-and-landing.css` |
-| Top toolbar, the page viewer itself                         | `css/02-hud-and-viewer.css` |
-| The "translate this word" patch's look                      | `css/03-quick-translate.css` |
-| Thumbnail sidebar, settings sheet look                      | `css/04-sidebar-and-sheet.css` |
-| Side-by-side translation view, spread/chapter marks         | `css/05-bilingual-view.css` |
-| Zoom controls, table of contents, desktop layout             | `css/06-panels-and-desktop.css` |
-| Full-page translation overlay, wordmark, light mode          | `css/07-overlay-and-themes.css` |
-| App state, PDF.js setup                                     | `js/01-core-setup.js` |
-| Opening a file, rendering pages, dark-mode colours            | `js/02-file-open-and-pages.js` |
-| Zoom (buttons/pinch/wheel/double-tap), tap-to-hide-HUD         | `js/03-zoom-and-touch.js` |
-| "Select text" drag-select mode, the Copy button                | `js/04-select-mode.js` |
-| Instant translate-on-selection, dictionary lookup, the back-button fix         | `js/05-quick-translate.js` |
-| Thumbnails, scroll progress, page-rail navigation                | `js/06-navigation-and-progress.js` |
-| Translation engines (Google/Lingva/MyMemory/on-device)             | `js/07-translation-engines.js` |
-| Pulling paragraph text out of a PDF page                            | `js/08-text-extraction.js` |
-| Building the side-by-side view, "Translate page", Save               | `js/09-bilingual-view.js` |
-| Turning translation on/off, language settings UI                       | `js/10-translation-lifecycle.js` |
-| Page layout, spread/rotation, page navigation, zoom UI                   | `js/11-layout-and-view-modes.js` |
-| Chapters/TOC, the toolbar title, fullscreen, keyboard shortcuts            | `js/12-sidebar-and-chrome.js` |
-| How full-page translations get painted onto the page                        | `js/13-page-overlay-translation.js` |
-| Keeping photos in colour in dark mode, the compare view                       | `js/14-images-and-compare-view.js` |
-| Your own PDF library shown on the landing page                                 | just add PDFs to `books/` — see below |
-| Your own audiobook library shown on the landing page                           | just add audio files to `audiobooks/` — see below |
-| How the books/audiobooks folders get scanned automatically                     | `build-books-list.js` |
-| Installable app (Android/desktop "Add to Home screen"), offline app shell      | `manifest.json`, `sw.js`, `icons/` |
+| Colours of the start screen, the drop zone, the book/audiobook shelves    | `css/01-variables-and-landing.css` |
+| The dictionary and audiobook panels, the note along the bottom            | `css/02-panels-and-toast.css` |
+| The reader: themes, text, top and bottom bars, sheets, reading bubble     | `css/03-text-reader.css` |
+| PDF.js setup, shared app state, the `$()` / `escapeHtml()` helpers        | `js/01-core-setup.js` |
+| Opening a file, the shelves and their covers, reading a book's chapters    | `js/02-library-and-opening.js` |
+| Pulling paragraphs out of a PDF page                                      | `js/03-text-extraction.js` |
+| Translation engines (on-device/Google/Lingva/MyMemory/LibreTranslate), languages, cache | `js/04-translation.js` |
+| Dictionary lookup, what the phone's back button does                      | `js/05-dictionary-and-back-button.js` |
+| Remembering where you stopped, the note along the bottom, shelf progress  | `js/06-reading-position.js` |
+| Bookmarks                                                                 | `js/07-bookmarks.js` |
+| The reader itself: chapters, page pictures, Aa settings, translate sheet, selection bar, reading bubble, opening/closing a book | `js/08-text-reader.js` |
+| Your own PDF library shown on the landing page                            | just add PDFs to `books/` — see below |
+| Your own audiobook library shown on the landing page                      | just add audio files to `audiobooks/` — see below |
+| How the books/audiobooks folders get scanned automatically                | `build-books-list.js` |
+| Installable app (Android/desktop "Add to Home screen"), offline app shell | `manifest.json`, `sw.js`, `icons/` |
+
+`Openlitera.html` is the original single-file version of the app, with
+the old page-by-page design. Nothing loads it; it is only kept as a copy.
 
 ## Your own library on the landing page
 
@@ -83,16 +82,13 @@ first if you want to test a books-folder change locally before deploying.
 
 ## Dictionary lookup
 
-The Dictionary button works the same way quick-translate does: turn it
-on, select a word, see the result. It calls
-[dictionaryapi.dev](https://dictionaryapi.dev) — free, no signup, no API
-key, no cost — for the definition, phonetic spelling, an audio
-pronunciation when one's available, example sentences, and synonyms.
-English only, and it needs an internet connection (there's no offline
-word list bundled in, which would need shipping a large dictionary file
-just to work without a network). Turning Dictionary on turns
-quick-translate off and vice versa, since both react to a text selection
-and having both on at once would be ambiguous about which one it's for.
+The Dictionary button in the reader's top bar opens a panel with a box to
+type any word into; selecting text and tapping **Define** looks up the
+first selected word. It calls [dictionaryapi.dev](https://dictionaryapi.dev)
+— free, no signup, no API key — for the definition, phonetic spelling, an
+audio pronunciation when one's available, example sentences, and
+synonyms, and falls back to Wiktionary's own API when that service is
+down or has no entry. English only, and it needs an internet connection.
 
 ## Audiobooks
 

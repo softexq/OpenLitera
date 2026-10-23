@@ -4,7 +4,7 @@
    Deliberately does NOT cache books/, audiobooks/, the PDF.js CDN
    script, or the dictionary API — those are fetched fresh over the
    network as normal; only the app's own HTML/CSS/JS is cached here. */
-const CACHE_NAME='olr-shell-v5';
+const CACHE_NAME='olr-shell-v9';
 const APP_SHELL=[
   '/',
   '/index.html',
@@ -12,30 +12,16 @@ const APP_SHELL=[
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/css/01-variables-and-landing.css',
-  '/css/02-hud-and-viewer.css',
-  '/css/03-quick-translate.css',
-  '/css/04-sidebar-and-sheet.css',
-  '/css/05-bilingual-view.css',
-  '/css/06-panels-and-desktop.css',
-  '/css/07-overlay-and-themes.css',
-  '/css/08-reading-position.css',
-  '/css/09-bookmarks.css',
+  '/css/02-panels-and-toast.css',
+  '/css/03-text-reader.css',
   '/js/01-core-setup.js',
-  '/js/02-file-open-and-pages.js',
-  '/js/03-zoom-and-touch.js',
-  '/js/04-select-mode.js',
-  '/js/05-quick-translate.js',
-  '/js/06-navigation-and-progress.js',
-  '/js/07-translation-engines.js',
-  '/js/08-text-extraction.js',
-  '/js/09-bilingual-view.js',
-  '/js/10-translation-lifecycle.js',
-  '/js/11-layout-and-view-modes.js',
-  '/js/12-sidebar-and-chrome.js',
-  '/js/13-page-overlay-translation.js',
-  '/js/14-images-and-compare-view.js',
-  '/js/15-reading-position.js',
-  '/js/16-bookmarks.js'
+  '/js/02-library-and-opening.js',
+  '/js/03-text-extraction.js',
+  '/js/04-translation.js',
+  '/js/05-dictionary-and-back-button.js',
+  '/js/06-reading-position.js',
+  '/js/07-bookmarks.js',
+  '/js/08-text-reader.js'
 ];
 
 self.addEventListener('install',event=>{
