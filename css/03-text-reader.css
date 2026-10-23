@@ -210,11 +210,14 @@
 
   /* scrolling down tucks both bars away, scrolling up brings them back */
   body.rd-calm #rdBar{transform:translateY(-100%)}
-  body.rd-calm #rdBottom{transform:translateY(100%)}
+  body.rd-calm #rdBottom{transform:translateY(calc(100% + 24px))}   /* + the reading bubble, which sits half above the bar */
 
   body.readmode #toast{bottom:calc(88px + env(safe-area-inset-bottom));right:12px}
 
   /* ---------- Sheets: Aa settings and the chapter list ---------- */
+  /* A closed panel waits just below the screen, and its drop shadow would
+     still reach up over the page — so once it has slid away it is hidden
+     outright (visibility switches only after the slide has finished). */
   #rdScrim{
     position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.5);
     opacity:0;pointer-events:none;transition:opacity .25s;
@@ -226,9 +229,10 @@
     background:var(--rd-sheet);color:var(--rd-ink);font-family:var(--rd-sans);
     border-radius:26px 26px 0 0;padding:8px 18px calc(22px + env(safe-area-inset-bottom));
     box-shadow:0 -20px 50px rgba(0,0,0,.55);
-    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);
+    transform:translateY(105%);visibility:hidden;
+    transition:transform .32s cubic-bezier(.3,.8,.3,1),visibility 0s linear .32s;
   }
-  .rd-sheet.open{transform:translateY(0)}
+  .rd-sheet.open{transform:translateY(0);visibility:visible;transition:transform .32s cubic-bezier(.3,.8,.3,1),visibility 0s}
   .rd-handle{display:block;width:40px;height:5px;border-radius:99px;background:var(--rd-edge);margin:2px auto 12px}
   .rd-sheet-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
   .rd-sheet-head h2{flex:1;font-size:20px;font-weight:700}

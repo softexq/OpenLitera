@@ -6,6 +6,9 @@
    Loaded as a plain stylesheet, in numeric order, from index.html. */
 
   /* ---------- Dictionary lookup panel ---------- */
+  /* A closed panel waits just below the screen, and its drop shadow would
+     still reach up over the page — so once it has slid away it is hidden
+     outright (visibility switches only after the slide has finished). */
   #dictScrim{
     position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.35);
     opacity:0;pointer-events:none;transition:opacity .25s;
@@ -15,10 +18,11 @@
     position:fixed;left:0;right:0;bottom:0;z-index:45;
     background:var(--sheet);border-radius:22px 22px 0 0;
     padding:10px 20px calc(20px + env(safe-area-inset-bottom));
-    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);
+    transform:translateY(105%);visibility:hidden;
+    transition:transform .32s cubic-bezier(.3,.8,.3,1),visibility 0s linear .32s;
     max-height:70vh;overflow-y:auto;box-shadow:0 -14px 50px rgba(0,0,0,.5);
   }
-  #dictPanel.open{transform:translateY(0)}
+  #dictPanel.open{transform:translateY(0);visibility:visible;transition:transform .32s cubic-bezier(.3,.8,.3,1),visibility 0s}
   #dictHandle{width:36px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 14px}
   #dictBody{color:var(--text);font-size:.92rem;line-height:1.6}
   .dictWord{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
@@ -55,10 +59,11 @@
     position:fixed;left:0;right:0;bottom:0;z-index:45;
     background:var(--sheet);border-radius:22px 22px 0 0;
     padding:10px 20px calc(24px + env(safe-area-inset-bottom));
-    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);
+    transform:translateY(105%);visibility:hidden;
+    transition:transform .32s cubic-bezier(.3,.8,.3,1),visibility 0s linear .32s;
     box-shadow:0 -14px 50px rgba(0,0,0,.5);
   }
-  #audioPanel.open{transform:translateY(0)}
+  #audioPanel.open{transform:translateY(0);visibility:visible;transition:transform .32s cubic-bezier(.3,.8,.3,1),visibility 0s}
   #audioHandle{width:36px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 16px}
   #audioTitle{color:var(--text);font-size:1.05rem;font-weight:700;margin-bottom:14px;text-align:center}
   #audioEl{width:100%;display:block}
