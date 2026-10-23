@@ -1,0 +1,415 @@
+/* 03-text-reader.css — part of OpenLiteraReader.
+   The reader: the PDF's words in one big, comfortable column on a dark page,
+   pictures of the pages that have no text, a slim bar on top, chapter
+   buttons and the reading bubble along the bottom, and the Aa / chapters /
+   translate sheets that slide up over it. See js/08-text-reader.js.
+   Loaded as a plain stylesheet, in numeric order, from index.html. */
+
+  /* ---------- Themes — all dark, the warm one first ---------- */
+  :root{
+    --rd-paper:#1e1a24; --rd-sheet:#26212d; --rd-ink:#ede6de; --rd-body:#d9d1c7;
+    --rd-line:#322b3a; --rd-edge:#463d50; --rd-muted:#aba298; --rd-hover:#2a2433;
+    --rd-accent:#ff9c82; --rd-coral:#c9401f; --rd-coral-dark:#a8361a; --rd-tr:#f2cdbf;
+    --rd-size:18px; --rd-leading:1.75;
+    --rd-serif:'Literata',Georgia,'Times New Roman',serif;
+    --rd-sans:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --rd-font:var(--rd-serif);
+    --rd-bar-h:58px;
+  }
+  body[data-rdtheme="slate"]{
+    --rd-paper:#16181c; --rd-sheet:#1f2328; --rd-ink:#e8eaed; --rd-body:#d2d6db;
+    --rd-line:#2a2e34; --rd-edge:#3a4048; --rd-muted:#9aa1a9; --rd-hover:#20242a;
+  }
+  body[data-rdtheme="black"]{
+    --rd-paper:#000; --rd-sheet:#121212; --rd-ink:#e6e6e6; --rd-body:#c9c9c9;
+    --rd-line:#1f1f1f; --rd-edge:#333; --rd-muted:#8c8c8c; --rd-hover:#141414;
+  }
+  body[data-rdfont="sans"]{--rd-font:var(--rd-sans)}
+
+  /* ---------- Showing it: "readmode" on the body means a book is open ---------- */
+  #rdView,#rdBar,#rdBottom{display:none}
+  body.readmode #rdView{display:block}
+  body.readmode #rdBar,body.readmode #rdBottom{display:flex}
+  body.readmode{background:var(--rd-paper)}
+
+  #rdView{
+    position:fixed;inset:0;z-index:26;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    background:var(--rd-paper);color:var(--rd-ink);font-family:var(--rd-sans);
+    padding:calc(var(--rd-bar-h) + env(safe-area-inset-top)) 0 calc(90px + env(safe-area-inset-bottom));
+  }
+  #rdView ::selection{background:rgba(255,156,130,.32)}
+
+  /* ---------- Top bar ---------- */
+  #rdBar{
+    position:fixed;top:0;left:0;right:0;z-index:32;
+    height:calc(var(--rd-bar-h) + env(safe-area-inset-top));
+    padding:env(safe-area-inset-top) 8px 0;gap:4px;align-items:center;
+    background:var(--rd-paper);border-bottom:1px solid var(--rd-line);
+    font-family:var(--rd-sans);color:var(--rd-ink);
+    transition:transform .22s ease;
+  }
+  #rdCover{
+    flex:0 0 auto;width:30px;height:44px;margin-left:4px;border-radius:6px;
+    overflow:hidden;background:var(--rd-line);
+  }
+  #rdCover canvas{display:block;width:100%;height:100%;object-fit:cover}
+  #rdBook{flex:1;min-width:0;padding:0 6px}
+  #rdTitle{
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:14.5px;font-weight:700;line-height:1.35;
+  }
+  #rdMeta{
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:var(--rd-muted);font-size:12.5px;margin-top:1px;
+  }
+
+  .rd-btn{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    min-width:44px;height:44px;padding:0 10px;border-radius:14px;
+    border:1.5px solid var(--rd-line);background:transparent;color:var(--rd-ink);
+    font:700 14px/1.2 var(--rd-sans);transition:background .16s,border-color .16s,opacity .16s;
+  }
+  .rd-btn.rd-icon{width:44px;padding:0}
+  .rd-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .rd-btn span{font-size:15px}
+  .rd-btn:hover,.rd-btn:active{background:var(--rd-hover);border-color:var(--rd-coral)}
+  .rd-btn:focus-visible,#rdWhere:focus-visible,.rd-choice:focus-visible,#rdContinue:focus-visible{
+    outline:2px solid var(--rd-accent);outline-offset:2px;
+  }
+  .rd-btn.rd-primary{background:var(--rd-coral);border-color:var(--rd-coral);color:#fff}
+  .rd-btn.rd-primary:hover,.rd-btn.rd-primary:active{background:var(--rd-coral-dark);border-color:var(--rd-coral-dark)}
+  .rd-btn[disabled]{opacity:.35;pointer-events:none}
+  #rdMarkBtn[aria-pressed="true"]{color:var(--rd-accent);border-color:var(--rd-accent)}
+  #rdMarkBtn[aria-pressed="true"] svg{fill:currentColor}
+
+  /* ---------- The page itself ---------- */
+  #rdPaper{padding:22px 20px 28px;min-width:0}
+  #rdEyebrow{
+    max-width:640px;margin:0 auto;text-align:center;color:var(--rd-accent);
+    font-size:12.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    line-height:1.4;overflow-wrap:anywhere;text-wrap:balance;
+  }
+  #rdHeading{
+    max-width:640px;margin:8px auto 0;text-align:center;color:var(--rd-ink);
+    font-family:var(--rd-font);font-size:28px;font-weight:600;line-height:1.26;
+    overflow-wrap:anywhere;text-wrap:balance;
+  }
+  #rdPartNote{
+    max-width:640px;margin:10px auto 0;text-align:center;color:var(--rd-muted);
+    font-size:13px;font-weight:500;
+  }
+  #rdPartNote:empty{display:none}
+
+  #rdText{
+    max-width:640px;margin:24px auto 0;color:var(--rd-body);
+    font-family:var(--rd-font);font-size:var(--rd-size);line-height:var(--rd-leading);
+    overflow-wrap:break-word;-webkit-user-select:text;user-select:text;
+  }
+  #rdText p{margin:0 0 1.05em}
+  #rdText .rd-h{
+    margin:1.6em 0 .6em;color:var(--rd-ink);font-family:inherit;
+    font-size:1.12em;font-weight:600;line-height:1.3;text-wrap:balance;
+  }
+  #rdText .rd-h:first-child{margin-top:0}
+  /* where each PDF page starts — invisible, only measured */
+  .rd-pg{display:block;height:0}
+  #rdText p .rd-pg{display:inline}
+
+  .rd-loading{
+    font-family:var(--rd-sans);font-size:14px;color:var(--rd-muted);
+    text-align:center;padding:10px 0 20px;animation:rdPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes rdPulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+  /* a page with no text — a cover, a photo, a scan — as a picture of the
+     page; the aspect ratio holds its place until it is drawn */
+  #rdText .rd-fig{
+    display:block;width:100%;margin:0 0 1.4em;aspect-ratio:.707;
+    border-radius:10px;overflow:hidden;background:var(--rd-hover);
+    box-shadow:0 0 0 1px var(--rd-line);
+  }
+  #rdText .rd-fig canvas{display:block;width:100%;height:100%}
+  #rdText .rd-fig[data-dark]{box-shadow:none;background:transparent}
+
+  #rdContinue{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;max-width:640px;min-height:52px;margin:18px auto 0;padding:8px 18px;
+    border-radius:16px;background:var(--rd-coral);color:#fff;
+    font:700 15.5px/1.3 var(--rd-sans);text-align:center;
+  }
+  #rdContinue:hover,#rdContinue:active{background:var(--rd-coral-dark)}
+  #rdContinue[hidden]{display:none}
+  #rdTheEnd{
+    max-width:640px;margin:22px auto 0;text-align:center;color:var(--rd-muted);
+    font-size:13px;letter-spacing:.6px;text-transform:uppercase;font-weight:700;
+  }
+  #rdTheEnd[hidden]{display:none}
+
+  /* ---------- Bottom bar ---------- */
+  #rdBottom{
+    position:fixed;left:0;right:0;bottom:0;z-index:32;flex-direction:column;
+    padding:0 12px calc(12px + env(safe-area-inset-bottom));
+    background:var(--rd-paper);border-top:1px solid var(--rd-line);
+    font-family:var(--rd-sans);color:var(--rd-ink);
+    transition:transform .22s ease;
+  }
+  /* ---------- The reading bubble: a knob on the progress line ----------
+     --pct is how far through the book (0–1). The knob's centre runs from
+     11px to 11px short of the right edge so it is never half off screen,
+     and the fill ends exactly under it. */
+  #rdTrack{
+    position:relative;height:4px;margin:0 -12px 8px;background:var(--rd-line);
+    touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;
+  }
+  #rdTrack::before{content:'';position:absolute;left:0;right:0;top:-12px;bottom:-8px}   /* a finger-sized strip around a 4px line */
+  #rdFill{
+    position:absolute;left:0;top:0;bottom:0;display:block;
+    width:calc(11px + (100% - 22px) * var(--pct,0));background:var(--rd-coral);
+  }
+  #rdKnob{
+    position:absolute;top:50%;left:calc(11px + (100% - 22px) * var(--pct,0));
+    width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border-radius:50%;
+    display:grid;place-items:center;touch-action:none;cursor:grab;
+    background:var(--rd-paper);border:4px solid var(--rd-coral);
+    box-shadow:0 2px 8px rgba(0,0,0,.5);transition:transform .15s ease;
+  }
+  #rdKnob::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--rd-coral)}
+  #rdKnob::before{content:'';position:absolute;inset:-11px;border-radius:50%}   /* 44px to grab */
+  #rdKnob:focus-visible{outline:2px solid var(--rd-accent);outline-offset:3px}
+  body.rd-scrubbing #rdKnob{transform:scale(1.3);cursor:grabbing}
+  #rdScrub{
+    position:absolute;bottom:calc(100% + 16px);left:50%;
+    max-width:calc(100vw - 16px);padding:8px 14px;border-radius:14px;text-align:center;
+    background:var(--rd-sheet);border:1px solid var(--rd-edge);
+    box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:none;
+    opacity:0;transform:translate(-50%,6px);transition:opacity .15s ease,transform .15s ease;
+  }
+  #rdScrub.show{opacity:1;transform:translate(-50%,0)}
+  #rdScrub b{display:block;font-size:16px;font-weight:700;color:var(--rd-ink);white-space:nowrap}
+  #rdScrub span{
+    display:block;max-width:260px;margin-top:2px;color:var(--rd-muted);font-size:12.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .rd-row{display:flex;align-items:center;gap:8px}
+  .rd-row .rd-primary{width:48px;height:48px}
+  #rdWhere{
+    flex:1 1 auto;min-width:0;min-height:48px;border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--rd-ink);text-align:center;
+  }
+  #rdWhere:active{background:var(--rd-hover)}
+  #rdWhereMain{
+    max-width:100%;font-size:14.5px;font-weight:700;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  #rdWhereSub{
+    max-width:100%;color:var(--rd-muted);font-size:12.5px;margin-top:2px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+
+  /* scrolling down tucks both bars away, scrolling up brings them back */
+  body.rd-calm #rdBar{transform:translateY(-100%)}
+  body.rd-calm #rdBottom{transform:translateY(100%)}
+
+  body.readmode #toast{bottom:calc(88px + env(safe-area-inset-bottom));right:12px}
+
+  /* ---------- Sheets: Aa settings and the chapter list ---------- */
+  #rdScrim{
+    position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  #rdScrim.show{opacity:1;pointer-events:auto}
+  .rd-sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:42;
+    max-height:82vh;overflow-y:auto;overscroll-behavior:contain;
+    background:var(--rd-sheet);color:var(--rd-ink);font-family:var(--rd-sans);
+    border-radius:26px 26px 0 0;padding:8px 18px calc(22px + env(safe-area-inset-bottom));
+    box-shadow:0 -20px 50px rgba(0,0,0,.55);
+    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);
+  }
+  .rd-sheet.open{transform:translateY(0)}
+  .rd-handle{display:block;width:40px;height:5px;border-radius:99px;background:var(--rd-edge);margin:2px auto 12px}
+  .rd-sheet-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+  .rd-sheet-head h2{flex:1;font-size:20px;font-weight:700}
+  .rd-close{
+    width:44px;height:44px;border-radius:50%;background:var(--rd-hover);color:var(--rd-ink);
+    display:grid;place-items:center;flex-shrink:0;
+  }
+  .rd-close svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+  .rd-cap{
+    display:flex;justify-content:space-between;margin:18px 0 8px;color:var(--rd-muted);
+    font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+  }
+  .rd-sheet-head + .rd-cap{margin-top:0}
+  .rd-size{display:flex;align-items:center;gap:10px}
+  .rd-size .rd-choice{flex:0 0 56px}
+  .rd-size .rd-choice.big{font-size:18px}
+  #rdSizeRange{
+    flex:1;min-width:0;height:44px;background:transparent;
+    -webkit-appearance:none;appearance:none;cursor:pointer;
+  }
+  #rdSizeRange::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--rd-edge)}
+  #rdSizeRange::-moz-range-track{height:4px;border-radius:4px;background:var(--rd-edge)}
+  #rdSizeRange::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-9px;
+    border-radius:50%;background:var(--rd-coral);border:3px solid var(--rd-sheet);
+  }
+  #rdSizeRange::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--rd-coral);border:3px solid var(--rd-sheet)}
+  .rd-choices{display:flex;gap:8px}
+  .rd-choice{
+    flex:1;min-height:48px;padding:0 8px;border-radius:14px;
+    border:1.5px solid var(--rd-edge);background:transparent;color:var(--rd-ink);
+    font:700 14px/1.2 var(--rd-sans);transition:background .16s,border-color .16s,color .16s;
+  }
+  .rd-choice:active{background:var(--rd-hover)}
+  .rd-choice.on{border-color:var(--rd-accent);color:var(--rd-accent);background:rgba(255,156,130,.1)}
+  .rd-choice[data-v="serif"]{font-family:var(--rd-serif);font-weight:600}
+  .rd-choice[data-v="night"]{background:#1e1a24;color:#ede6de}
+  .rd-choice[data-v="slate"]{background:#16181c;color:#e8eaed}
+  .rd-choice[data-v="black"]{background:#000;color:#e6e6e6}
+  .rd-choice[data-v="night"].on,.rd-choice[data-v="slate"].on,.rd-choice[data-v="black"].on{
+    border-color:var(--rd-accent);box-shadow:inset 0 0 0 1px var(--rd-accent);
+  }
+  .rd-link{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    margin-top:22px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--rd-edge);
+    color:var(--rd-ink);font:700 15px/1.3 var(--rd-sans);
+  }
+  .rd-link:active{background:var(--rd-hover)}
+  .rd-link svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  #rdTocList,#rdMarkList{display:flex;flex-direction:column;gap:2px}
+  .rd-toc-item{
+    display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;
+    border-radius:12px;color:var(--rd-ink);text-align:left;
+    font-size:14.5px;font-weight:500;line-height:1.35;
+  }
+  .rd-toc-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .rd-toc-item i{font-style:normal;color:var(--rd-muted);font-size:12.5px;flex-shrink:0}
+  .rd-toc-item:active,.rd-toc-item:hover{background:var(--rd-hover)}
+  .rd-toc-item[aria-current]{background:var(--rd-coral);color:#fff;font-weight:700}
+  .rd-toc-item[aria-current] i{color:rgba(255,255,255,.8)}
+  #rdMarks{margin-top:12px;padding-top:12px;border-top:1px solid var(--rd-line)}
+  #rdMarks[hidden]{display:none}
+  .rd-mark-item::before{
+    content:'';flex:0 0 auto;width:10px;height:13px;background:var(--rd-accent);
+    clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);
+  }
+
+  /* ---------- Translation, paragraph by paragraph ---------- */
+  #rdTrBtn[aria-pressed="true"]{color:var(--rd-accent);border-color:var(--rd-accent);background:rgba(255,156,130,.1)}
+  #rdText .rd-tr{
+    margin:-.55em 0 1.3em;padding-left:.8em;border-left:2px solid var(--rd-coral);
+    color:var(--rd-tr);font-size:.95em;
+  }
+  #rdText .rd-tr.rd-h{margin-top:-.4em}
+  #rdText .rd-tr.pending{min-height:1.6em;color:var(--rd-muted)}
+  #rdText .rd-tr.pending::after{content:'\00b7\00b7\00b7';animation:rdPulse 1.2s ease-in-out infinite}
+  #rdText .rd-tr.err{color:#ff8a7a;font-family:var(--rd-sans);font-size:13.5px;cursor:pointer}
+  /* "translation only": the original folds away once its translation has
+     arrived — folded rather than removed, so the page markers inside it
+     still measure where each PDF page starts */
+  body[data-rdshow="tgt"] #rdText .rd-has{
+    height:0;margin:0;overflow:hidden;visibility:hidden;
+  }
+  body[data-rdshow="tgt"] #rdText .rd-tr{
+    margin:0 0 1.05em;padding:0;border:0;color:var(--rd-body);font-size:1em;
+  }
+  body[data-rdshow="tgt"] #rdText .rd-tr.rd-h{margin:1.6em 0 .6em;color:var(--rd-ink);font-size:1.12em}
+
+  .rd-go{
+    display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;
+    border-radius:16px;background:var(--rd-coral);color:#fff;font:700 15.5px/1.3 var(--rd-sans);
+  }
+  .rd-go:active{background:var(--rd-coral-dark)}
+  .rd-go.off{background:transparent;color:var(--rd-ink);border:1.5px solid var(--rd-edge)}
+  .rd-go[disabled]{opacity:.55;pointer-events:none}
+  #rdTrStatus{margin:10px 2px 0;color:var(--rd-muted);font-size:13px;line-height:1.5;min-height:1.5em}
+  #rdTrStatus.err{color:#ff8a7a}
+  .rd-field{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    min-height:52px;padding:6px 6px 6px 14px;margin-bottom:8px;border-radius:14px;
+    border:1.5px solid var(--rd-line);font-size:15px;font-weight:500;
+  }
+  .rd-field select,.rd-field input{
+    flex:1;min-width:0;max-width:62%;height:40px;padding:0 10px;border-radius:10px;
+    border:1px solid var(--rd-edge);background:var(--rd-paper);color:var(--rd-ink);
+    font:500 15px var(--rd-sans);-webkit-appearance:none;appearance:none;
+  }
+  .rd-field select:focus-visible,.rd-field input:focus-visible,.rd-go:focus-visible,
+  .rd-link:focus-visible,.rd-sel-btn:focus-visible{outline:2px solid var(--rd-accent);outline-offset:2px}
+  #rdHostRow[hidden]{display:none}
+  .rd-hint{color:var(--rd-muted);font-size:13px;line-height:1.55;margin:2px 2px 0}
+  .rd-hint b{color:var(--rd-ink);font-weight:600}
+  #rdTrClear{margin-top:16px;font-size:14px;min-height:44px;padding:8px 14px}
+
+  /* a quick translation of whatever is selected */
+  #rdPopLangs{color:var(--rd-accent);font-size:12.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin:-4px 0 10px}
+  #rdPopSrc{
+    margin:0 0 14px;padding-left:12px;border-left:2px solid var(--rd-edge);color:var(--rd-muted);
+    font:400 15px/1.6 var(--rd-font);
+    display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  #rdPopOut{font:400 19px/1.6 var(--rd-font);color:var(--rd-ink);min-height:1.6em;-webkit-user-select:text;user-select:text}
+  #rdPopOut.pending{color:var(--rd-muted)}
+  #rdPopOut.err{color:#ff8a7a;font:500 14px/1.5 var(--rd-sans)}
+
+  /* ---------- Selection bar: Translate · Define · Copy ---------- */
+  #rdSelBar{
+    position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));z-index:33;
+    display:none;gap:2px;padding:5px;border-radius:16px;
+    background:var(--rd-sheet);border:1px solid var(--rd-edge);
+    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:var(--rd-sans);
+    -webkit-user-select:none;user-select:none;
+    opacity:0;transform:translate(-50%,10px);pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease,bottom .22s ease;
+  }
+  body.readmode #rdSelBar{display:flex}
+  #rdSelBar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  body.rd-calm #rdSelBar{bottom:calc(18px + env(safe-area-inset-bottom))}
+  .rd-sel-btn{
+    display:flex;align-items:center;gap:7px;height:42px;padding:0 13px;border-radius:12px;
+    color:var(--rd-ink);font:700 14px var(--rd-sans);white-space:nowrap;
+  }
+  .rd-sel-btn:active,.rd-sel-btn:hover{background:var(--rd-hover)}
+  .rd-sel-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  #rdSelTr svg{color:var(--rd-accent)}
+
+  /* ---------- The dictionary panel, dressed for the text view ---------- */
+  #dictSearch{display:none}
+  body.readmode #dictSearch{display:flex;gap:8px;margin:0 0 16px}
+  #dictSearch input{
+    flex:1;min-width:0;height:46px;padding:0 14px;border-radius:14px;
+    border:1.5px solid var(--rd-edge);background:var(--rd-paper);color:var(--rd-ink);
+    font:500 16px var(--rd-sans);
+  }
+  #dictSearch input:focus-visible{outline:none;border-color:var(--rd-accent)}
+  #dictSearch button{
+    flex-shrink:0;height:46px;padding:0 16px;border-radius:14px;
+    background:var(--rd-coral);color:#fff;font:700 14.5px var(--rd-sans);
+  }
+  body.readmode #dictPanel{background:var(--rd-sheet);border-radius:26px 26px 0 0;font-family:var(--rd-sans);box-shadow:0 -20px 50px rgba(0,0,0,.55)}
+  body.readmode #dictHandle{width:40px;height:5px;background:var(--rd-edge);margin:0 auto 14px}
+  body.readmode #dictBody{color:var(--rd-ink);font-size:15px}
+  body.readmode .dictWord h2{font-family:var(--rd-font);font-weight:600;font-size:1.5rem}
+  body.readmode .dictPhon,body.readmode .dictDef .n,body.readmode .dictEx,body.readmode .dictMsg{color:var(--rd-muted)}
+  body.readmode .dictPos{color:var(--rd-accent)}
+  body.readmode .dictPlay{background:var(--rd-hover);color:var(--rd-accent)}
+  body.readmode .dictSyn span{background:var(--rd-hover);color:var(--rd-muted)}
+  body.readmode #dictScrim{background:rgba(0,0,0,.5)}
+
+  @media (min-width:700px){
+    .rd-sheet{left:50%;right:auto;width:520px;transform:translate(-50%,105%)}
+    .rd-sheet.open{transform:translate(-50%,0)}
+    body.readmode #dictPanel{left:50%;right:auto;width:520px;transform:translate(-50%,105%)}
+    body.readmode #dictPanel.open{transform:translate(-50%,0)}
+    #rdPaper{padding-top:40px}
+    #rdHeading{font-size:32px}
+  }
+
+  /* a phone needs the room for the buttons more than it needs the cover */
+  @media (max-width:400px){
+    #rdCover{display:none}
+  }
+

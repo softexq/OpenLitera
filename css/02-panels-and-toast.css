@@ -1,0 +1,87 @@
+/* 02-panels-and-toast.css — part of OpenLiteraReader.
+   The panels that slide up from the bottom — the dictionary and the
+   audiobook player — and the little note along the bottom ("Picked up at
+   page N", "Jumped to page N", "Bookmarked page N", each with an undo).
+   The reader restyles the dictionary in its own theme: see 03-text-reader.css.
+   Loaded as a plain stylesheet, in numeric order, from index.html. */
+
+  /* ---------- Dictionary lookup panel ---------- */
+  #dictScrim{
+    position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.35);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  #dictScrim.show{opacity:1;pointer-events:auto}
+  #dictPanel{
+    position:fixed;left:0;right:0;bottom:0;z-index:45;
+    background:var(--sheet);border-radius:22px 22px 0 0;
+    padding:10px 20px calc(20px + env(safe-area-inset-bottom));
+    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);
+    max-height:70vh;overflow-y:auto;box-shadow:0 -14px 50px rgba(0,0,0,.5);
+  }
+  #dictPanel.open{transform:translateY(0)}
+  #dictHandle{width:36px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+  #dictBody{color:var(--text);font-size:.92rem;line-height:1.6}
+  .dictWord{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+  .dictWord h2{font-size:1.3rem;font-weight:700}
+  .dictPhon{color:var(--text-dim);font-size:.85rem}
+  .dictPlay{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:999px;background:var(--panel-card);
+    color:var(--accent-bright);flex-shrink:0;
+  }
+  .dictPlay svg{width:13px;height:13px}
+  .dictPos{
+    color:var(--accent-bright);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;
+    margin:16px 0 6px;
+  }
+  .dictDef{margin-bottom:10px}
+  .dictDef .n{color:var(--text-dim);margin-right:4px}
+  .dictEx{color:var(--text-dim);font-style:italic;font-size:.86rem;margin-top:2px}
+  .dictSyn{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .dictSyn span{
+    background:var(--panel-card);border-radius:999px;padding:3px 10px;
+    font-size:.76rem;color:var(--text-dim);
+  }
+  .dictMsg{color:var(--text-dim);text-align:center;padding:24px 0;font-size:.9rem}
+  .dictMsg.pending{font-style:italic}
+
+  /* ---------- Now Playing: audiobook panel, same slide-up pattern ---------- */
+  #audioScrim{
+    position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.35);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  #audioScrim.show{opacity:1;pointer-events:auto}
+  #audioPanel{
+    position:fixed;left:0;right:0;bottom:0;z-index:45;
+    background:var(--sheet);border-radius:22px 22px 0 0;
+    padding:10px 20px calc(24px + env(safe-area-inset-bottom));
+    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);
+    box-shadow:0 -14px 50px rgba(0,0,0,.5);
+  }
+  #audioPanel.open{transform:translateY(0)}
+  #audioHandle{width:36px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 16px}
+  #audioTitle{color:var(--text);font-size:1.05rem;font-weight:700;margin-bottom:14px;text-align:center}
+  #audioEl{width:100%;display:block}
+
+  /* ---------- The note along the bottom ---------- */
+  #toast{
+    position:fixed;z-index:60;bottom:calc(24px + env(safe-area-inset-bottom));
+    left:12px;right:12px;margin:0 auto;width:fit-content;max-width:100%;
+    display:flex;align-items:center;gap:14px;
+    background:rgba(20,23,26,.94);border:1px solid var(--line);
+    padding:10px 12px 10px 16px;border-radius:14px;
+    font-size:.76rem;color:var(--text);backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+    opacity:0;transform:translateY(12px);pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  #toast.show{opacity:1;transform:none;pointer-events:auto}
+  #toastMsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #toastAction{
+    flex-shrink:0;color:var(--accent-bright);font-size:.74rem;font-weight:600;
+    padding:5px 10px;border-radius:999px;background:rgba(53,182,232,.1);
+  }
+  #toastAction:active{background:rgba(53,182,232,.22)}
+
+  ::-webkit-scrollbar{width:0;height:0}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
