@@ -43,6 +43,7 @@ const rdView=$('#rdView'), rdText=$('#rdText'), rdSheet=$('#rdSheet'),
 
 let rdSections=[], rdSec=-1, rdToken=0, rdLoading=false, rdWant=null, rdSpin=null;
 const rdLoaded=new Set();     // pages of the open section already on screen
+let rdPin=null;               // a place being held while the text around it is still arriving
 const rdWords=new Map();      // page -> word count, for the time-left estimate
 let rdBookTitle='', rdAuthor='';
 
@@ -108,7 +109,7 @@ async function openSection(i,want){
   if(!rdSections.length) return;
   i=Math.max(0,Math.min(rdSections.length-1,i));
   const s=rdSections[i], token=++rdToken;
-  rdSec=i; rdLoaded.clear(); rdWant=want||null; rdLoading=true;
+  rdSec=i; rdLoaded.clear(); rdWant=want||null; rdLoading=true; rdPin=null;
   if(!rdWant) posReady=true;   // the top of a chapter is a real place to save
 
   $('#rdEyebrow').textContent=rdBookTitle;
@@ -139,14 +140,15 @@ async function openSection(i,want){
     rdLoaded.add(n);
     if(rdWant&&n>=rdWant.p){
       const w=rdWant; rdWant=null;
-      scrollToText(w.p,w.o);
+      pinPlace(w);
       posReady=true;   // the saved place is on screen — saving can start
-    }
+    } else holdPlace();   // more text below: the place may be reachable only now
   }
   rdSpin.remove(); rdSpin=null;
   rdLoading=false;
   posReady=true;
   finishSection(i);
+  holdPlace();
   rdUpdate();
 }
 
@@ -309,11 +311,53 @@ function textPosition(){
   o=o<0?0:o>1?1:o;
   return {p:+marks[k].dataset.page,o:o};
 }
-function scrollToText(p,o){
+/* A page fraction drifts when the text around it is not all there: the end
+   of the column is still loading, or translations haven't arrived. So the
+   exact line is also kept as "this paragraph, this far down it" (or down
+   its translation), which a reopened book can find again. */
+function placeAnchor(){
+  const line=readLine();
+  for(const el of rdOriginals()){
+    const t=el._tr;
+    if((t||el).getBoundingClientRect().bottom<=line) continue;
+    let r=el.getBoundingClientRect(), tr=0;
+    if(t&&line>=t.getBoundingClientRect().top){ r=t.getBoundingClientRect(); tr=1; }
+    if(r.top-line>80||!r.height) return null;   // a picture of a page is under the line, not text
+    return {x:el.textContent.slice(0,48),t:tr,d:+((line-r.top)/r.height).toFixed(4)};
+  }
+  return null;
+}
+/* puts the anchored line back under the top bar; false if it isn't here yet */
+function scrollToAnchor(a,p){
+  const m=rdText.querySelector('.rd-pg[data-page="'+p+'"]');
+  if(!m) return false;
+  /* the same opening words can occur twice: take the one nearest the page */
+  const at=m.getBoundingClientRect().top;
+  const dist=el=>Math.abs(el.getBoundingClientRect().top-at);
+  const el=[...rdOriginals()].filter(e=>e.textContent.startsWith(a.x))
+    .sort((x,y)=>dist(x)-dist(y))[0];
+  if(!el) return false;
+  const r=(a.t&&el._tr&&!el._tr.classList.contains('pending')?el._tr:el).getBoundingClientRect();
+  rdView.scrollTop=Math.max(0,rdView.scrollTop+r.top+a.d*r.height-readLine());
+  return true;
+}
+/* a restored or jumped-to place is held until the reader takes over */
+function pinPlace(w){
+  rdPin=w;
+  holdPlace();
+}
+function holdPlace(){
+  if(rdPin) scrollToText(rdPin.p,rdPin.o,rdPin.a);
+}
+['wheel','touchstart','pointerdown'].forEach(type=>
+  rdView.addEventListener(type,()=>{ rdPin=null; },{passive:true}));
+document.addEventListener('keydown',()=>{ rdPin=null; });
+
+function scrollToText(p,o,a){
   const s=rdSections[rdSec];
   if(!s) return;
   if(p<=s.from&&!(o>0.01)) rdView.scrollTop=0;   // the start of a chapter shows its heading
-  else{
+  else if(!a||!scrollToAnchor(a,p)){
     const m=rdText.querySelector('.rd-pg[data-page="'+p+'"]');
     if(!m) return;
     const all=[...rdText.querySelectorAll('.rd-pg')], nx=all[all.indexOf(m)+1];
@@ -327,16 +371,17 @@ function scrollToText(p,o){
 }
 /* every jump — a saved place, a bookmark, the reading bubble, "Start
    over" — lands here */
-function rdGoTo(p,o){
+function rdGoTo(p,o,a){
   if(!pdfDoc||!rdSections.length) return;
+  rdPin=null;
   p=Math.max(1,Math.min(numPages,(p|0)||1));
   o=o||0;
   const i=secIndexFor(p);
   if(i===rdSec){
-    if(rdLoaded.has(p)){ scrollToText(p,o); return; }
-    if(rdLoading){ rdWant={p:p,o:o}; return; }   // still being poured in — the loop scrolls there when it arrives
+    if(rdLoaded.has(p)){ pinPlace({p:p,o:o,a:a}); return; }
+    if(rdLoading){ rdWant={p:p,o:o,a:a}; return; }   // still being poured in — the loop scrolls there when it arrives
   }
-  openSection(i,{p:p,o:o});
+  openSection(i,{p:p,o:o,a:a});
 }
 
 /* ---------- the bars ---------- */
@@ -527,7 +572,7 @@ function startTextReader(){
   pushBookEntry();
   const pos=savedPosition();
   currentPage=pos?pos.p:1;
-  rdGoTo(currentPage,pos?pos.o:0);
+  rdGoTo(currentPage,pos?pos.o:0,pos&&pos.a);
   if(pos) showResumeToast(pos.p);
 }
 /* Called by loadChapters() (js/02) once the outline has been read — which
@@ -536,10 +581,10 @@ function textReaderTocReady(){
   if(!pdfDoc) return;
   const next=buildSections();
   if(JSON.stringify(next)===JSON.stringify(rdSections)) return;
-  const at=isReading()?(rdWant||textPosition()||{p:currentPage,o:0}):null;
+  const at=isReading()?(rdPin||rdWant||textPosition()||{p:currentPage,o:0}):null;
   rdSections=next;
   rdSec=-1;
-  if(at) rdGoTo(at.p,at.o);
+  if(at) rdGoTo(at.p,at.o,at.a);
 }
 function paintBookInfo(){
   $('#rdTitle').textContent=rdBookTitle;
@@ -569,7 +614,7 @@ function closeBook(){
   closeRdSheets(true);
   clearSelection();
   hideToast();
-  rdToken++; rdTrToken++; rdLoading=false; rdSec=-1; rdWant=null; rdSections=[];
+  rdToken++; rdTrToken++; rdLoading=false; rdSec=-1; rdWant=null; rdPin=null; rdSections=[];
   if(rdTrIO) rdTrIO.disconnect();
   if(rdFigIO) rdFigIO.disconnect();
   rdText.querySelectorAll('canvas').forEach(c=>{ c.width=c.height=0; });
@@ -714,6 +759,7 @@ function trElement(el){
     t.textContent=out;
     el.classList.add('rd-has');
     queueMirror();   // its original may already be selected
+    holdPlace();     // text just grew; stay on the same line
   },e=>{
     if(token!==rdTrToken||el._tr!==t) return;
     t.classList.remove('pending');

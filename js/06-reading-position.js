@@ -71,11 +71,12 @@ function capturePosition(){
   return textPosition();
 }
 function saveReadingPosition(){
-  if(!posReady||!bookId||!pdfDoc||!numPages) return;
+  /* while a place is still held, what is stored is better than what is on screen */
+  if(!posReady||(rdPin&&rdPin.a)||!bookId||!pdfDoc||!numPages) return;
   const pos=capturePosition();
   if(!pos) return;
   const all=readPositions();
-  all[bookId]={p:pos.p,o:+pos.o.toFixed(4),n:numPages,t:Date.now()};
+  all[bookId]={p:pos.p,o:+pos.o.toFixed(4),a:placeAnchor()||undefined,n:numPages,t:Date.now()};
   writePositions(all);
 }
 /* the place to reopen this book at, or null for "from the start" */
@@ -85,7 +86,7 @@ function savedPosition(){
   if(!pos||!pos.p) return null;
   const p=Math.max(1,Math.min(numPages,pos.p|0));
   if(p===1&&!(pos.o>0.05)) return null;   /* never got past the first screen — nothing worth restoring, and no note about it */
-  return {p:p,o:pos.o||0};
+  return {p:p,o:pos.o||0,a:pos.a};
 }
 
 /* ---------- saving as you read ----------
