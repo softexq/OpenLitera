@@ -713,6 +713,7 @@ function trElement(el){
     t.classList.remove('pending');
     t.textContent=out;
     el.classList.add('rd-has');
+    queueMirror();   // its original may already be selected
   },e=>{
     if(token!==rdTrToken||el._tr!==t) return;
     t.classList.remove('pending');
@@ -825,8 +826,96 @@ function rdSelection(){
   if(!rdText.contains(s.getRangeAt(0).commonAncestorContainer)) return '';
   return s.toString().replace(/\s+/g,' ').trim();
 }
+/* ---------- selecting one language lights up the other ----------
+   The engines translate a whole paragraph and say nothing about which word
+   became which, so the two sides are matched sentence by sentence: the
+   same-numbered sentence when both have as many, otherwise the one sitting
+   the same way along the paragraph. Painted with the CSS Custom Highlight
+   API, which leaves the text nodes, and so the selection itself, alone; a
+   browser without it tints the whole other paragraph instead. */
+const rdMirror=window.Highlight&&window.CSS&&CSS.highlights?new Highlight():null;
+if(rdMirror) CSS.highlights.set('rd-mirror',rdMirror);
+let rdMirrorRaf=0;
+
+/* [start,end] of each sentence, trailing space left out */
+function sentenceSpans(text){
+  const parts=window.Intl&&Intl.Segmenter
+    ? Array.from(new Intl.Segmenter(undefined,{granularity:'sentence'}).segment(text),s=>s.segment)
+    : text.match(/[^.!?…。！？]*[.!?…。！？]+["'”’»)\]]*\s*|[^.!?…。！？]+$/g)||[text];
+  const out=[];
+  let at=0;
+  for(const p of parts){
+    const len=p.replace(/\s+$/,'').length;
+    if(len) out.push([at,at+len]);
+    at+=p.length;
+  }
+  return out;
+}
+/* characters a..b of one paragraph -> the matching [start,end] in the other */
+function mirrorSpan(from,to,a,b){
+  const src=sentenceSpans(from), dst=sentenceSpans(to);
+  let first=-1, last=-1;
+  src.forEach(([s,e],i)=>{ if(a<e&&b>s){ if(first<0) first=i; last=i; } });
+  if(first<0||!dst.length) return null;
+  if(src.length===dst.length) return [dst[first][0],dst[last][1]];
+  const lo=src[first][0]/from.length*to.length, hi=src[last][1]/from.length*to.length;
+  let hit=dst.filter(([s,e])=>(s+e)/2>=lo&&(s+e)/2<=hi);
+  if(!hit.length) hit=[dst.find(d=>(lo+hi)/2<d[1])||dst[dst.length-1]];
+  return [hit[0][0],hit[hit.length-1][1]];
+}
+/* which characters of el the selection covers, or null */
+function selectedIn(range,el){
+  if(!range.intersectsNode(el)) return null;
+  const offset=(node,o)=>{
+    const r=document.createRange();
+    r.setStart(el,0); r.setEnd(node,o);
+    return r.toString().length;
+  };
+  const a=el.contains(range.startContainer)?offset(range.startContainer,range.startOffset):0;
+  const b=el.contains(range.endContainer)?offset(range.endContainer,range.endOffset):el.textContent.length;
+  return b>a?[a,b]:null;
+}
+/* a Range over characters a..b of el — a paragraph carried over a page
+   break holds several text nodes */
+function textRange(el,a,b){
+  const r=document.createRange(), walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+  let at=0, started=false, node;
+  while((node=walk.nextNode())){
+    const end=at+node.length;
+    if(!started&&a<end){ r.setStart(node,a-at); started=true; }
+    if(started&&b<=end){ r.setEnd(node,b-at); return r; }
+    at=end;
+  }
+  return null;
+}
+function mirrorSelection(){
+  rdMirrorRaf=0;
+  if(rdMirror) rdMirror.clear();
+  rdText.querySelectorAll('.rd-mirror').forEach(el=>el.classList.remove('rd-mirror'));
+  if(!RD.tr||RD.show!=='both'||!rdSelection()) return;
+  const range=window.getSelection().getRangeAt(0);
+  const mirror=(from,to,sel)=>{
+    const span=mirrorSpan(from.textContent,to.textContent,sel[0],sel[1]);
+    if(!span) return;
+    if(!rdMirror){ to.classList.add('rd-mirror'); return; }
+    const r=textRange(to,span[0],span[1]);
+    if(r) rdMirror.add(r);
+  };
+  rdOriginals().forEach(el=>{
+    const t=el._tr;
+    if(!t||!el.classList.contains('rd-has')) return;   // still waiting for its translation
+    const here=selectedIn(range,el), there=selectedIn(range,t);
+    if(here) mirror(el,t,here);
+    if(there) mirror(t,el,there);
+  });
+}
+function queueMirror(){
+  if(!rdMirrorRaf) rdMirrorRaf=requestAnimationFrame(mirrorSelection);
+}
+
 document.addEventListener('selectionchange',()=>{
   if(!isReading()) return;
+  queueMirror();
   clearTimeout(rdSelTimer);
   const t=rdSelection();
   /* shown quickly, hidden slowly: tapping one of the bar's buttons clears
