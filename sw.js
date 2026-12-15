@@ -4,7 +4,7 @@
    Deliberately does NOT cache books/, audiobooks/, the PDF.js CDN
    script, or the dictionary API — those are fetched fresh over the
    network as normal; only the app's own HTML/CSS/JS is cached here. */
-const CACHE_NAME='olr-shell-v10';
+const CACHE_NAME='olr-shell-v11';
 const APP_SHELL=[
   '/',
   '/index.html',

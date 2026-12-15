@@ -39,6 +39,10 @@
     padding:calc(var(--rd-bar-h) + env(safe-area-inset-top)) 0 calc(90px + env(safe-area-inset-bottom));
   }
   #rdView ::selection{background:rgba(255,156,130,.32)}
+  /* the same words in the other language (js/08); two rules, so a browser
+     that doesn't know ::highlight still keeps the second */
+  ::highlight(rd-mirror){background-color:rgba(255,156,130,.24)}
+  #rdText .rd-mirror{background:rgba(255,156,130,.14)}
 
   /* ---------- Top bar ---------- */
   #rdBar{
